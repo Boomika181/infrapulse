@@ -1,0 +1,48 @@
+{
+  "name": "infrapulse-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "InfraPulse GraphQL & PostgreSQL backend service",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "monitor": "tsx watch src/worker.ts",
+    "monitor:start": "node dist/worker.js",
+    "cleanup": "tsx watch src/cleanupWorker.ts",
+    "cleanup:start": "node dist/cleanupWorker.js",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "tsx prisma/seed.ts",
+    "prisma:studio": "prisma studio",
+    "db:reset": "prisma migrate reset --force && npm run prisma:seed"
+  },
+  "dependencies": {
+    "@apollo/server": "^5.5.4",
+    "@as-integrations/express5": "^1.1.2",
+    "@prisma/client": "^6.19.0",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dataloader": "^2.2.3",
+    "dotenv": "^16.4.7",
+    "express": "^5.3.0",
+    "graphql": "^16.15.0",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^22.10.0",
+    "prisma": "^6.19.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^3.2.7"
+  }
+}

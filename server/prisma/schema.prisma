@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ResourceStatus {
+  HEALTHY
+  WARNING
+  CRITICAL
+}
+
+enum ResourceType {
+  COMPUTE
+  DATABASE
+  STORAGE
+  NETWORK
+  KUBERNETES
+}
+
+enum Environment {
+  PRODUCTION
+  STAGING
+  DEVELOPMENT
+}
+
+enum ActivityAction {
+  CREATED
+  STATUS_CHANGED
+  HEALTH_CHECK
+  CONFIG_UPDATED
+}
+
+enum Role {
+  ADMIN
+  VIEWER
+}
+
+model User {
+  id           String          @id @default(cuid())
+  name         String
+  email        String          @unique
+  passwordHash String
+  role         Role            @default(VIEWER)
+  isActive     Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  activities   ActivityEvent[]
+
+  @@index([role])
+  @@index([isActive])
+  @@index([createdAt(sort: Desc)])
+}
+
+model Resource {
+  id            String          @id @default(cuid())
+  name          String          @unique
+  type          ResourceType
+  status        ResourceStatus  @default(HEALTHY)
+  environment   Environment
+  region        String
+  provider      String          @default("AWS")
+  ipAddress     String?
+  cpuUsage      Float?
+  memoryUsage   Float?
+  uptimePercent Float           @default(99.95)
+  description   String?
+  lastCheckedAt     DateTime           @default(now())
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  activities        ActivityEvent[]
+  telemetryReadings TelemetryReading[]
+
+  @@index([status])
+  @@index([type])
+  @@index([environment])
+  @@index([region])
+  @@index([status, type])
+  @@index([createdAt(sort: Desc)])
+}
+
+model ActivityEvent {
+  id             String          @id @default(cuid())
+  resourceId     String
+  resource       Resource        @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  action         ActivityAction
+  previousStatus ResourceStatus?
+  newStatus      ResourceStatus
+  message        String
+  actor          String          @default("system")
+  actorUserId    String?
+  actorUser      User?           @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  createdAt      DateTime        @default(now())
+
+  @@index([resourceId, createdAt(sort: Desc)])
+  @@index([actorUserId])
+  @@index([createdAt(sort: Desc)])
+}
+
+model TelemetryReading {
+  id          String   @id @default(cuid())
+  resourceId  String
+  resource    Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  cpuUsage    Float
+  memoryUsage Float
+  recordedAt  DateTime @default(now())
+
+  @@index([resourceId, recordedAt(sort: Desc)])
+  @@index([recordedAt(sort: Desc)])
+}
+
