@@ -290,6 +290,6 @@ npm test
 ## Current Limitations
 
 - **Simulated telemetry only:** No live AWS CloudWatch, GCP Monitoring, or Prometheus scraping yet.
-- **No authentication / RBAC:** Operator mutations record `actor: "operator"`.
+- **Authentication & RBAC:** JWT authentication and ADMIN/VIEWER authorization are implemented; see the Authentication, JWT & Role-Based Access Control section above. The monitoring telemetry itself remains simulated.
 - **Polling refresh:** Frontend uses a conservative 15-second `pollInterval` rather than WebSocket GraphQL subscriptions.
 - **No public deployment config:** Intended for local development and portfolio demonstration.
