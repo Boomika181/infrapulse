@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: Backend (Prisma, TypeScript, Vitest, Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: infrapulse_ci
+          POSTGRES_PASSWORD: infrapulse_ci_password
+          POSTGRES_DB: infrapulse_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U infrapulse_ci -d infrapulse_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+          --health-start-period=5s
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://infrapulse_ci:infrapulse_ci_password@localhost:5432/infrapulse_test?schema=public
+      TEST_DATABASE_URL: postgresql://infrapulse_ci:infrapulse_ci_password@localhost:5432/infrapulse_test?schema=test
+      JWT_SECRET: ci-only-ephemeral-jwt-secret-not-for-production-use
+      JWT_EXPIRES_IN: 1h
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npx --no-install prisma validate
+
+      - name: Generate Prisma Client
+        run: npm run prisma:generate
+
+      - name: Apply Prisma migrations to CI database
+        run: npx --no-install prisma migrate deploy
+
+      - name: Run backend TypeScript check
+        run: npm run typecheck
+
+      - name: Run backend test suite
+        run: npm test
+
+      - name: Build backend
+        run: npm run build
+
+  frontend:
+    name: Frontend (TypeScript, Vitest, Vite Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: client
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run frontend TypeScript check
+        run: npm run typecheck
+
+      - name: Run frontend test suite
+        run: npm test
+
+      - name: Build frontend
+        run: npm run build
